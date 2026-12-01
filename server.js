@@ -18,6 +18,7 @@ const {
   useMultiFileAuthState,
   DisconnectReason,
   fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
   Browsers,
   getContentType,
   downloadContentFromMessage
@@ -2286,9 +2287,9 @@ async function conectarWhatsApp() {
     const { state, saveCreds } =
       await useMultiFileAuthState('./auth');
 
-    const { version } =
-      await fetchLatestBaileysVersion();
-    console.log('[WA] Versão de protocolo dinâmica:', version.join('.'));
+    const web = await fetchLatestWaWebVersion({ signal: AbortSignal.timeout(8000) });
+    const { version } = web.isLatest ? web : await fetchLatestBaileysVersion();
+    console.log('[WA] Versão de protocolo:', version.join('.'), web.isLatest ? '(WhatsApp Web)' : '(fallback Baileys)');
 
     sock = makeWASocket({
       version,

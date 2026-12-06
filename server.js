@@ -20,8 +20,16 @@ const {
   fetchLatestWaWebVersion,
   Browsers,
   getContentType,
+  jidNormalizedUser,
   downloadContentFromMessage
 } = require('@whiskeysockets/baileys');
+
+const handleCobrancaPix = require('./src/cobranca-pix').createChargeHandler({
+  group: (process.env.COBRANCA_PIX_GROUP_JID || '').trim(),
+  allowed: (process.env.COBRANCA_PIX_OPERATORS || '').split(',').map(value => value.trim()).filter(Boolean),
+  key: (process.env.COBRANCA_PIX_PHONE_KEY || '').trim(),
+  normalizeJid: jidNormalizedUser
+});
 
 const app = express();
 app.use(express.json({ limit: '20mb' }));
@@ -2389,7 +2397,7 @@ async function conectarWhatsApp() {
     }
   });
 
-  sock.ev.on('messages.upsert', async ({ messages }) => {
+  sock.ev.on('messages.upsert', async ({ messages, type }) => {
     for (const msg of messages) {
       try {
         if (!msg.message) continue;
@@ -2398,10 +2406,11 @@ async function conectarWhatsApp() {
         if (msg.key?.fromMe) continue;
 
         const remetente = msg.key.remoteJid;
+        const texto = textoDaMensagem(msg.message);
+        if (await handleCobrancaPix({ socket: sock, msg, text: texto, type })) continue;
         const autorJid = autorDaMensagem(msg);
         const autorNome = nomeDaMensagem(msg, autorJid);
         const isAdmin = await mensagemDeAdmin(msg);
-        const texto = textoDaMensagem(msg.message);
         const messageId = msg.key.id || '';
 
         const comandoProcessado = await entrarNaFila(() =>

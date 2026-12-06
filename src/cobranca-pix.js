@@ -40,7 +40,7 @@ function createCharge(cents, key, txid = randomBytes(12).toString('hex').toUpper
   return { txid, amount, payload: base + crc16(base) };
 }
 
-function createChargeHandler({ group, allowed, key, normalizeJid = jid => jid }) {
+function createChargeHandler({ group, allowed = [], key, allowAllMembers = false, normalizeJid = jid => jid }) {
   const operators = new Set(allowed.map(normalizeJid).filter(Boolean));
   // Limita reprocessamento do mesmo evento durante a vida do processo.
   const processed = new Set();
@@ -50,7 +50,7 @@ function createChargeHandler({ group, allowed, key, normalizeJid = jid => jid })
     if (!group || msg.key?.remoteJid !== group || !command) return false;
     if (type !== 'notify' || !id || msg.key?.fromMe || processed.has(id)) return true;
     const authors = [msg.key.participant, msg.key.participantAlt].filter(Boolean);
-    if (!authors.some(jid => operators.has(normalizeJid(jid)))) return true;
+    if (!authors.length || (!allowAllMembers && !authors.some(jid => operators.has(normalizeJid(jid))))) return true;
     const cents = parseAmount(command[1] || '');
     if (cents === null) {
       await socket.sendMessage(group, { text: 'Uso: /c 60 ou /c 0,01. Informe um valor positivo.' }, { quoted: msg });

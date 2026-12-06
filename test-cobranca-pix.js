@@ -23,6 +23,20 @@ test('valores exatos, TXID único e CRC16', () => {
   for (const invalid of ['0', '-1', '1e3', '0,001', '60 extra', 'Infinity']) assert.equal(parseAmount(invalid), null);
 });
 
+test('modo aberto aceita participantes apenas no grupo configurado', async () => {
+  const calls = [];
+  const socket = { sendMessage: async jid => calls.push(jid) };
+  const run = createChargeHandler({ group, allowAllMembers: true, key });
+  const event = (remoteJid, participant) => ({
+    socket, msg: { key: { remoteJid, participant, id: 'open1' } }, text: '/c 60', type: 'notify'
+  });
+  assert.equal(await run(event('200@g.us', operator)), false);
+  await run(event(group));
+  assert.equal(calls.length, 0);
+  await run(event(group, operator));
+  assert.deepEqual(calls, [group]);
+});
+
 test('isolamento de grupo e participante, QR e deduplicação', async () => {
   const sent = [];
   const socket = { sendMessage: async (jid, content) => sent.push([jid, content]) };

@@ -20,15 +20,13 @@ const {
   fetchLatestWaWebVersion,
   Browsers,
   getContentType,
-  jidNormalizedUser,
   downloadContentFromMessage
 } = require('@whiskeysockets/baileys');
 
 const handleCobrancaPix = require('./src/cobranca-pix').createChargeHandler({
-  group: (process.env.COBRANCA_PIX_GROUP_JID || '').trim(),
-  allowed: (process.env.COBRANCA_PIX_OPERATORS || '').split(',').map(value => value.trim()).filter(Boolean),
+  group: (process.env.COBRANCA_PIX_GROUP_JID ?? '120363416209659769@g.us').trim(),
+  allowAllMembers: true,
   key: (process.env.COBRANCA_PIX_PHONE_KEY || '').trim(),
-  normalizeJid: jidNormalizedUser
 });
 
 const app = express();
